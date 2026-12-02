@@ -1,10 +1,7 @@
 library(tidyverse)
 library(lme4)
-library(lmerTest)
 library(patchwork)  
 library(ggplot2)
-library(patchwork)
-
 
 # ---- Data cleaning ----
 df_executives <- read_csv('mlb_team_executives.csv')
@@ -35,7 +32,8 @@ df_season <- left_join(df_payrolls, df_executives, by = join_by(year == year, te
   select(-team) %>%
   rename(team = team.y) %>%
   mutate(payroll_adj_z_year = (payroll_adj - mean(payroll_adj, na.rm = TRUE)) / sd(payroll_adj, na.rm = TRUE), .by = year) %>%
-  mutate(payroll_adj_z = (payroll_adj - mean(payroll_adj, na.rm = TRUE)) / sd(payroll_adj, na.rm = TRUE))
+  mutate(payroll_adj_z = (payroll_adj - mean(payroll_adj, na.rm = TRUE)) / sd(payroll_adj, na.rm = TRUE)) %>%
+  mutate(payroll_adj_sd_year = sd(payroll_adj, na.rm = TRUE), .by = year)
 
 
 # ---- Models ----
@@ -44,7 +42,6 @@ summary(model_no_exec_z_year)
 
 model_exec_z_year <- lmer(win_pct ~ payroll_adj_z_year + (1 | executive), data = df_season)
 summary(model_exec_z_year)
-ranova(model_exec_z_year)
 
 # Check model LINE assumptions
 line_plots <- function(model, data, title) {
@@ -93,7 +90,7 @@ line_plots(model_exec_z_year, df_season, "Linear Mixed-Effects Model (With execu
 
 # ----See if random intercept is significant ----
 # Observed LRT
-obs <- as.numeric(2 * (logLik(m1) - logLik(m0)))
+obs <- as.numeric(2 * (logLik(model_exec_z_year) - logLik(model_no_exec_z_year)))
 
 # Simulate under the null (no random intercept) and refit both models
 set.seed(1)
