@@ -33,7 +33,15 @@ df_season <- left_join(df_payrolls, df_executives, by = join_by(year == year, te
   rename(team = team.y) %>%
   mutate(payroll_adj_z_year = (payroll_adj - mean(payroll_adj, na.rm = TRUE)) / sd(payroll_adj, na.rm = TRUE), .by = year) %>%
   mutate(payroll_adj_z = (payroll_adj - mean(payroll_adj, na.rm = TRUE)) / sd(payroll_adj, na.rm = TRUE)) %>%
-  mutate(payroll_adj_sd_year = sd(payroll_adj, na.rm = TRUE), .by = year)
+  mutate(payroll_adj_sd_year = sd(payroll_adj, na.rm = TRUE), .by = year) %>%
+  mutate(team = case_when(
+           team == 'Oakland Athletics' ~ 'Athletics',
+           team == 'Cleveland Indians' ~ 'Cleveland Guardians',
+           team == 'Los Angeles Angels' ~ 'Los Angeles Angels of Anaheim',
+           team == 'Florida Marlins' ~ 'Miami Marlins',
+           .default = team
+         )
+  )
 
 
 # ---- Models ----
@@ -42,6 +50,12 @@ summary(model_no_exec_z_year)
 
 model_exec_z_year <- lmer(win_pct ~ payroll_adj_z_year + (1 | executive), data = df_season)
 summary(model_exec_z_year)
+
+model_team_z_year <- lmer(win_pct ~ payroll_adj_z_year + (1 | team), data = df_season)
+summary(model_team_z_year)
+
+AIC(model_no_exec_z_year, model_exec_z_year)
+AIC(model_team_z_year, model_exec_z_year)
 
 # Check model LINE assumptions
 line_plots <- function(model, data, title) {
